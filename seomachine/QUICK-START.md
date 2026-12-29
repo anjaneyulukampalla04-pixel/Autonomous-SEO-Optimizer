@@ -113,7 +113,7 @@ You now have:
 
 - Full Documentation: See README.md
 - Real Example: Check `examples/castos/` directory
-- Issues: https://github.com/TheCraigHewitt/seomachine/issues
+- Issues: https://github.com/anjaneyulukampalla04-pixel/Autonomous-SEO-Optimizer/issues
 
 ---
 

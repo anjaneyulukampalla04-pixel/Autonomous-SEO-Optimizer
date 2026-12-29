@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=1280" />
+  <title>SEO Machine — local analysis preview</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --line: #2c3a4f;
+      --text: #e8eef7;
+      --muted: #93a4bd;
+      --green: #3ddc97;
+      --amber: #f5b942;
+      --blue: #7eb6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      width: 1280px;
+    }
+    header {
+      padding: 28px 36px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    h1 { margin: 0; font-size: 28px; letter-spacing: -0.03em; }
+    .sub { color: var(--muted); margin-top: 6px; font-size: 14px; }
+    .pill {
+      background: #163024;
+      color: var(--green);
+      border: 1px solid #2f6b4f;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 650;
+    }
+    main { padding: 24px 36px 40px; }
+    .grid { display: grid; grid-template-columns: 280px 1fr 1fr; gap: 16px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px 18px 16px;
+    }
+    .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .score { font-size: 64px; font-weight: 720; letter-spacing: -0.04em; line-height: 1; margin: 10px 0 4px; }
+    .grade { color: var(--green); font-weight: 650; }
+    .row { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 14px; }
+    .bar { height: 8px; background: #101820; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .bar > span { display: block; height: 100%; background: linear-gradient(90deg, #3ddc97, #7eb6ff); }
+    h2 { font-size: 16px; margin: 0 0 12px; }
+    ul { margin: 0; padding-left: 18px; color: #d5deea; }
+    li { margin: 8px 0; }
+    .warn { color: var(--amber); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; }
+    .section { margin-top: 16px; }
+    .note { margin-top: 16px; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>SEO Machine analysis</h1>
+      <div class="sub">Local run of the Python scorers on <code>output/podcast-ads-guide-2025.md</code> · keyword “podcast ads” · 5,290 words</div>
+    </div>
+    <div class="pill">Grade A · 93.8 / 100</div>
+  </header>
+  <main>
+    <div class="grid">
+      <section class="card">
+        <div class="label">SEO quality rater</div>
+        <div class="score">93.8</div>
+        <div class="grade">A (Excellent)</div>
+        <div class="note">Weighted across content, keywords, meta, structure, links, and readability checks inside <code>seo_quality_rater.py</code>.</div>
+      </section>
+      <section class="card">
+        <div class="label">Category scores</div>
+        <div class="row"><span>Keywords</span><strong>100</strong></div>
+        <div class="bar"><span style="width:100%"></span></div>
+        <div class="row"><span>Structure</span><strong>100</strong></div>
+        <div class="bar"><span style="width:100%"></span></div>
+        <div class="row"><span>Content</span><strong>95</strong></div>
+        <div class="bar"><span style="width:95%"></span></div>
+        <div class="row"><span>Meta elements</span><strong>85</strong></div>
+        <div class="bar"><span style="width:85%"></span></div>
+        <div class="row"><span>Links</span><strong>80</strong></div>
+        <div class="bar"><span style="width:80%"></span></div>
+      </section>
+      <section class="card">
+        <div class="label">Readability scorer</div>
+        <div class="row"><span>Flesch reading ease</span><strong>43.5</strong></div>
+        <div class="row"><span>Flesch–Kincaid grade</span><strong>11.6</strong></div>
+        <div class="row"><span>Gunning fog</span><strong>15.0</strong></div>
+        <div class="row"><span>SMOG</span><strong>14.0</strong></div>
+        <div class="row"><span>Module grade</span><strong class="warn">F (55)</strong></div>
+        <div class="note">The article is long and specific, but sentence complexity is above the 8th–10th grade target.</div>
+      </section>
+    </div>
+
+    <section class="card section">
+      <h2>Keyword analyzer · “podcast ads”</h2>
+      <table>
+        <thead><tr><th>Metric</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Exact matches</td><td>24</td></tr>
+          <tr><td>Total occurrences</td><td>107</td></tr>
+          <tr><td>Density</td><td>2.02% (target 1.5%, status slightly high)</td></tr>
+          <tr><td>In H1 and first 100 words</td><td>Yes</td></tr>
+          <tr><td>In H2 headings</td><td>5 of 12</td></tr>
+          <tr><td>In conclusion</td><td>No — add the primary keyword before publishing</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card section" id="gaps">
+      <h2>Auto-RAG gap detector · 3 gaps, 0 critical</h2>
+      <ul>
+        <li class="warn">Warning · weak meta description (67 characters; ideal 120–160)</li>
+        <li class="warn">Warning · fewer than 3 internal links</li>
+        <li>Suggestion · keyword-density check flagged a low exact-match span in one section</li>
+      </ul>
+      <p class="note">Search intent module classified “podcast ads” as navigational with 100 confidence when no SERP feature data was supplied. Pass DataForSEO SERP features for a content-intent read.</p>
+      <p class="note">Captured from a local Python run on 28 Dec 2026. This project is a Claude Code workspace plus analysis modules, so this page is a documentation preview of real module output, not a separate product UI.</p>
+    </section>
+  </main>
+</body>
+</html>
