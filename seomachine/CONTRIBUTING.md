@@ -6,7 +6,7 @@ Thank you for your interest in improving SEO Machine! This document provides gui
 
 ### Reporting Issues
 If you encounter bugs or have suggestions:
-1. Check existing [GitHub Issues](https://github.com/thecraighewitt/seomachine/issues) to avoid duplicates
+1. Check existing [GitHub Issues](https://github.com/anjaneyulukampalla04-pixel/Autonomous-SEO-Optimizer/issues) to avoid duplicates
 2. Create a new issue with:
    - Clear description of the problem or suggestion
    - Steps to reproduce (for bugs)
@@ -34,8 +34,8 @@ If you encounter bugs or have suggestions:
 
 1. **Fork the Repository**
    ```bash
-   git clone https://github.com/thecraighewitt/seomachine.git
-   cd seomachine
+   git clone https://github.com/anjaneyulukampalla04-pixel/Autonomous-SEO-Optimizer.git
+   cd Autonomous-SEO-Optimizer
    ```
 
 2. **Create a Feature Branch**
@@ -94,11 +94,12 @@ If you encounter bugs or have suggestions:
 ## Testing Your Contributions
 
 Before submitting:
-1. **Test the Command/Agent**: Run it with real content
-2. **Verify Output**: Ensure output matches expected format
-3. **Check Integration**: Confirm it works with existing workflow
-4. **Update Documentation**: Add usage examples to README.md
-5. **Test Edge Cases**: Try with various content types and scenarios
+1. **Run the automated tests**: `python -m pytest tests -q` from the repository root. The current suite has 29 tests and does not call live APIs.
+2. **Test the Command/Agent**: Run it with real content
+3. **Verify Output**: Ensure output matches expected format
+4. **Check Integration**: Confirm it works with existing workflow
+5. **Update Documentation**: Add usage examples to README.md
+6. **Test Edge Cases**: Try with various content types and scenarios
 
 ## Content Quality Standards
 
