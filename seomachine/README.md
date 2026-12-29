@@ -21,9 +21,21 @@ This checkout keeps one project and documents it in place: architecture, install
 
 ## Working demo
 
-This project is a Claude Code workspace plus Python modules. The numbers below are from a local run on 28 Dec 2026 against the sample article `output/podcast-ads-guide-2025.md` (5,290 words, keyword `podcast ads`), using `seo_quality_rater.py`, `readability_scorer.py`, `keyword_analyzer.py`, `search_intent_analyzer.py`, and `seo_gap_detector.py`.
+This project is a Claude Code workspace plus Python modules. The screenshots below are from a local run on 28 Dec 2026 against the sample article `output/podcast-ads-guide-2025.md` (5,290 words, keyword `podcast ads`).
 
-Reproduce it from the repository root:
+### Analysis screen
+
+Scores from `seo_quality_rater.py`, `readability_scorer.py`, `keyword_analyzer.py`, and `seo_gap_detector.py`:
+
+![Analysis screen showing an SEO score of 93.8, category bars, readability metrics, keyword density, and Auto-RAG gaps](docs/screenshots/analysis-overview.png)
+
+### Local run
+
+The same scores, with the test suite, as captured from the terminal:
+
+![Terminal screenshot showing 29 tests passed and the sample article scores](docs/screenshots/local-demo-terminal.png)
+
+Reproduce it from this directory:
 
 ```bash
 pip install -r data_sources/requirements.txt
@@ -50,6 +62,8 @@ The two meta-length warnings disagree on the character count (quality rater: 89;
 Inside Claude Code, the same article is produced with `/research`, `/write`, `/auto-fill`, and `/optimize`. A filled-in brand example lives in `examples/castos/`.
 
 ## Architecture
+
+![Architecture diagram: Claude Code commands and agents, brand context, the Python analysis pipeline, and optional GA4, Search Console, DataForSEO, and WordPress connections](docs/architecture.svg)
 
 ```mermaid
 flowchart LR
