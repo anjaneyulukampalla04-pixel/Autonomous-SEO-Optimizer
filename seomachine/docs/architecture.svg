@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640">
+  <rect width="1200" height="640" fill="#0f1419"/>
+  <text x="40" y="48" fill="#e8eef7" font-family="Segoe UI, Arial" font-size="28" font-weight="700">SEO Machine architecture</text>
+  <text x="40" y="76" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="14">Commands orchestrate agents. Python modules score content. External APIs are optional.</text>
+
+  <rect x="40" y="110" width="220" height="150" rx="14" fill="#1a2332" stroke="#3ddc97"/>
+  <text x="58" y="142" fill="#3ddc97" font-family="Segoe UI, Arial" font-size="13" font-weight="700">YOU</text>
+  <text x="58" y="170" fill="#e8eef7" font-family="Segoe UI, Arial" font-size="16">Claude Code</text>
+  <text x="58" y="196" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="13">/research /write</text>
+  <text x="58" y="216" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="13">/optimize /auto-fill</text>
+  <text x="58" y="236" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="13">/publish-draft</text>
+
+  <rect x="330" y="110" width="250" height="150" rx="14" fill="#1a2332" stroke="#7eb6ff"/>
+  <text x="348" y="142" fill="#7eb6ff" font-family="Segoe UI, Arial" font-size="13" font-weight="700">WORKFLOWS</text>
+  <text x="348" y="170" fill="#e8eef7" font-family="Segoe UI, Arial" font-size="16">.claude/commands</text>
+  <text x="348" y="196" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="13">Research, write, rewrite</text>
+  <text x="348" y="216" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="13">Landing pages, priorities</text>
+  <text x="348" y="236" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="13">26 marketing skills</text>
+
+  <rect x="650" y="110" width="250" height="150" rx="14" fill="#1a2332" stroke="#f5b942"/>
+  <text x="668" y="142" fill="#f5b942" font-family="Segoe UI, Arial" font-size="13" font-weight="700">SPECIALISTS</text>
+  <text x="668" y="170" fill="#e8eef7" font-family="Segoe UI, Arial" font-size="16">.claude/agents</text>
+  <text x="668" y="196" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="13">SEO, meta, links</text>
+  <text x="668" y="216" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="13">Keywords, editor, CRO</text>
+  <text x="668" y="236" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="13">Performance, headlines</text>
+
+  <rect x="960" y="110" width="200" height="150" rx="14" fill="#1a2332" stroke="#c4b5fd"/>
+  <text x="978" y="142" fill="#c4b5fd" font-family="Segoe UI, Arial" font-size="13" font-weight="700">BRAND</text>
+  <text x="978" y="170" fill="#e8eef7" font-family="Segoe UI, Arial" font-size="16">context/</text>
+  <text x="978" y="196" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="13">Voice, style, SEO</text>
+  <text x="978" y="216" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="13">Keywords, links</text>
+  <text x="978" y="236" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="13">Competitors</text>
+
+  <path d="M260 185 H330" stroke="#5c6b80" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M580 185 H650" stroke="#5c6b80" stroke-width="2"/>
+  <path d="M900 160 H960" stroke="#5c6b80" stroke-width="2"/>
+
+  <rect x="40" y="320" width="520" height="250" rx="14" fill="#1a2332" stroke="#3ddc97"/>
+  <text x="58" y="352" fill="#3ddc97" font-family="Segoe UI, Arial" font-size="13" font-weight="700">PYTHON ANALYSIS · data_sources/modules</text>
+  <text x="58" y="388" fill="#e8eef7" font-family="Segoe UI, Arial" font-size="15">Intent → keywords → length → readability → SEO score</text>
+  <text x="58" y="422" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="14">Auto-RAG: seo_gap_detector → web_rag_scraper → auto_implementer</text>
+  <text x="58" y="452" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="14">CRO: above-fold, CTA, trust, landing score</text>
+  <text x="58" y="482" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="14">Priorities: opportunity_scorer (8 weighted factors)</text>
+  <text x="58" y="530" fill="#e8eef7" font-family="Segoe UI, Arial" font-size="14">topics → research → drafts → review → published</text>
+
+  <rect x="600" y="320" width="560" height="250" rx="14" fill="#1a2332" stroke="#7eb6ff"/>
+  <text x="618" y="352" fill="#7eb6ff" font-family="Segoe UI, Arial" font-size="13" font-weight="700">OPTIONAL INTEGRATIONS</text>
+  <text x="618" y="392" fill="#e8eef7" font-family="Segoe UI, Arial" font-size="16">Google Analytics 4</text>
+  <text x="860" y="392" fill="#e8eef7" font-family="Segoe UI, Arial" font-size="16">Search Console</text>
+  <text x="618" y="440" fill="#e8eef7" font-family="Segoe UI, Arial" font-size="16">DataForSEO SERP + keywords</text>
+  <text x="618" y="488" fill="#e8eef7" font-family="Segoe UI, Arial" font-size="16">WordPress REST + Yoast MU-plugin</text>
+  <text x="618" y="530" fill="#93a4bd" font-family="Segoe UI, Arial" font-size="14">Credentials live in data_sources/config/.env and credentials/</text>
+
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#5c6b80"/>
+    </marker>
+  </defs>
+</svg>
