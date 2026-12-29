@@ -1,1039 +1,437 @@
-# SEO Machine
+# Autonomous SEO Optimizer
 
-A specialized Claude Code workspace for creating long-form, SEO-optimized blog content for any business. This system helps you research, write, analyze, and optimize content that ranks well and serves your target audience.
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](data_sources/requirements.txt)
+[![Tests](https://img.shields.io/badge/tests-29%20passed-brightgreen.svg)](#automated-tests)
 
-## Overview
+Autonomous SEO Optimizer (SEO Machine) is an open-source workspace for researching, writing, scoring, and publishing long-form SEO content. It runs inside [Claude Code](https://claude.com/claude-code) and pairs slash-command workflows with Python analysis modules, optional analytics APIs, and a WordPress publisher.
 
-SEO Machine is built on Claude Code and provides:
-- **Custom Commands**: `/research`, `/write`, `/rewrite`, `/analyze-existing`, `/optimize`, `/performance-review`, `/publish-draft`, `/article`, `/priorities`, plus specialized research and landing page commands
-- **Specialized Agents**: Content analyzer, SEO optimization, meta element creation, internal linking, keyword mapping, editor, performance analysis, headline generator, CRO analyst, landing page optimizer
-- **Marketing Skills**: 26 marketing skills for copywriting, CRO, A/B testing, email sequences, pricing strategy, and more
-- **Advanced SEO Analysis**: Search intent detection, keyword density & clustering, content length comparison, readability scoring, SEO quality rating (0-100)
-- **Data Integrations**: Google Analytics 4, Google Search Console, DataForSEO for real-time performance insights
-- **Context-Driven**: Brand voice, style guide, SEO guidelines, and examples guide all content
-- **Workflow Organization**: Structured directories for topics, research, drafts, and published content
+Repository: [anjaneyulukampalla04-pixel/Autonomous-SEO-Optimizer](https://github.com/anjaneyulukampalla04-pixel/Autonomous-SEO-Optimizer)
 
-## Getting Started
+This checkout keeps one project and documents it in place: architecture, install, deployment, a working local demo, automated tests, and a path for outside contributors.
 
-### Prerequisites
-- [Claude Code](https://claude.com/claude-code) installed
-- Anthropic API account
+## What you can do
 
-### Installation
+- Research a topic, write a 2,000+ word article, rewrite an existing URL, and run a final optimization pass.
+- Score drafts with search intent, keyword density, readability, content length, and a 0–100 SEO quality grade.
+- Detect 13 SEO gap types, pull supporting passages from the web, and approve each change before it is written into the draft.
+- Prioritize work from Google Analytics 4, Google Search Console, and DataForSEO when those credentials are configured.
+- Publish to WordPress with Yoast metadata through the REST API.
+- Apply 26 marketing skills for copy, CRO, email, pricing, schema, and audits.
 
-1. Clone this repository:
-```bash
-git clone https://github.com/TheCraigHewitt/seomachine.git
-cd seomachine
-```
+## Working demo
 
-> Planning to contribute? Fork this repo first, then clone your fork instead:
-> `git clone https://github.com/<your-username>/seomachine.git`
+This project is a Claude Code workspace plus Python modules. The numbers below are from a local run on 28 Dec 2026 against the sample article `output/podcast-ads-guide-2025.md` (5,290 words, keyword `podcast ads`), using `seo_quality_rater.py`, `readability_scorer.py`, `keyword_analyzer.py`, `search_intent_analyzer.py`, and `seo_gap_detector.py`.
 
-2. Install Python dependencies for analysis modules:
+Reproduce it from the repository root:
+
 ```bash
 pip install -r data_sources/requirements.txt
+pip install pytest
+python -m pytest tests -q
+
+python -c "import sys; sys.path.insert(0, 'data_sources/modules'); from seo_quality_rater import rate_seo_quality; from readability_scorer import score_readability; from keyword_analyzer import analyze_keywords; from seo_gap_detector import detect_seo_gaps; t=open('output/podcast-ads-guide-2025.md',encoding='utf-8').read(); print(rate_seo_quality(t, meta_title='Podcast Ads: The Complete Guide to Monetizing Your Show', meta_description='Learn how podcast ads work, what they pay, and how to get sponsors.', primary_keyword='podcast ads')['overall_score']); print(score_readability(t)['overall_score']); print(analyze_keywords(t,'podcast ads')['primary_keyword']['density']); print(detect_seo_gaps(t, primary_keyword='podcast ads')['summary'])"
 ```
 
-This installs:
-- Google Analytics/Search Console integrations
-- DataForSEO API client
-- NLP libraries (nltk, textstat)
-- Machine learning (scikit-learn)
-- Web scraping tools (beautifulsoup4)
+Results from that checkout:
 
-3. Open in Claude Code:
+| Check | Result |
+| --- | --- |
+| Tests | 29 passed in 12.22s (Python 3.13.7) |
+| SEO quality | **93.8**, grade A (Excellent) |
+| Category scores | Keywords 100, structure 100, content 95, meta 85, links 80 |
+| Readability module | 55, grade F, Flesch–Kincaid 11.6, Flesch reading ease 43.5 |
+| Keyword density | 2.02% (target 1.5%, slightly high); in H1 and the first 100 words; missing from the conclusion |
+| Auto-RAG gaps | 3 total, 0 critical, 2 warnings, 1 suggestion |
+| Search intent | Navigational when no SERP feature payload is supplied |
+
+The two meta-length warnings disagree on the character count (quality rater: 89; gap detector: 67) because they measure the description differently. Both warnings agree the description is short of the 150–160 character target. That is a useful bug for a contributor to reconcile.
+
+Inside Claude Code, the same article is produced with `/research`, `/write`, `/auto-fill`, and `/optimize`. A filled-in brand example lives in `examples/castos/`.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  user[Claude Code user] --> commands[".claude/commands"]
+  commands --> agents[".claude/agents"]
+  agents --> context["context/ brand files"]
+  commands --> pipeline["topics → research → drafts → published"]
+  pipeline --> modules["data_sources/modules"]
+  modules --> ga[GA4]
+  modules --> gsc[Search Console]
+  modules --> dfs[DataForSEO]
+  modules --> wp[WordPress REST + Yoast]
+  modules --> rag["Gap detector → web scraper → implementer"]
+```
+
+### Command and agent model
+
+Commands in `.claude/commands/` own the workflow. Agents in `.claude/agents/` are specialist reviews. After `/write`, the SEO optimizer, meta creator, internal linker, and keyword mapper run automatically.
+
+| Agent | Job |
+| --- | --- |
+| Content analyzer | Chains intent, keywords, length, readability, and the SEO score |
+| SEO optimizer | On-page score from 0–100 with concrete fixes |
+| Meta creator | Title and description options in the 50–60 and 150–160 character ranges |
+| Internal linker | Anchor text and placement from `context/internal-links-map.md` |
+| Keyword mapper | Density, placement, and cannibalization |
+| Editor | Humanity and specificity pass |
+| Performance | Analytics-backed priority queue |
+| Headline generator | Headline variants and test ideas |
+| CRO analyst / landing page optimizer | Above-the-fold, CTA, trust, and page score |
+
+### Python analysis pipeline
+
+Modules live in `data_sources/modules/`.
+
+1. `search_intent_analyzer.py` classifies informational, navigational, transactional, and commercial intent.
+2. `keyword_analyzer.py` measures density, stuffing risk, TF-IDF clusters, and section distribution.
+3. `content_length_comparator.py` benchmarks length against SERP results when competitor data is available.
+4. `readability_scorer.py` reports Flesch Reading Ease, grade level, fog, SMOG, passive voice, and sentence length.
+5. `seo_quality_rater.py` weights content 20%, keywords 25%, meta 15%, structure 15%, links 15%, readability 10%.
+
+`opportunity_scorer.py` ranks content work with eight factors: volume 25%, position 20%, intent 20%, competition 15%, cluster 10%, CTR 5%, freshness 5%, trend 5%.
+
+Landing-page modules: `above_fold_analyzer.py`, `cta_analyzer.py`, `trust_signal_analyzer.py`, `landing_page_scorer.py`, `landing_performance.py`, `cro_checker.py`.
+
+### Auto-RAG
+
+`/auto-fill [file] [keyword]` runs three modules:
+
+- `seo_gap_detector.py` finds 13 gap types: missing statistic, external link, meta title, weak meta title, missing meta description, weak meta description, internal link, keyword in H1, keyword in the intro, low keyword density, FAQ section, thin content, and image alt text.
+- `web_rag_scraper.py` searches DuckDuckGo, fetches pages with BeautifulSoup, and ranks passages with TF-IDF. It rejects non-http URL schemes, strips script tags, and waits between requests.
+- `auto_implementer.py` asks for `[A]ccept`, `[R]eject`, `[S]kip`, `[E]dit`, or `[*]All`, writes a `.bak` backup, and injects only approved markdown.
+
+### Content folders
+
+`topics/` → `research/` → `drafts/` → `review-required/` → `published/`
+
+Rewrites go to `rewrites/`. Landing pages go to `landing-pages/`. Audits go to `audits/`. Repurposed posts go to `repurposed/`.
+
+## Installation
+
+### Prerequisites
+
+- Python 3.12 or newer (3.13 was used for the demo above)
+- [Claude Code](https://claude.com/claude-code) and an Anthropic account, for the slash-command workflows
+- Optional: Docker, a WordPress site, Google Cloud credentials, and a DataForSEO account
+
+### Local install
+
 ```bash
-claude-code .
+git clone https://github.com/anjaneyulukampalla04-pixel/Autonomous-SEO-Optimizer.git
+cd Autonomous-SEO-Optimizer
+python -m venv .venv
 ```
 
-4. **Customize Context Files** (Important!):
+Windows PowerShell:
 
-   All context files are provided as templates. Fill them out with your company's information:
+```powershell
+.\.venv\Scripts\Activate.ps1
+pip install -r data_sources/requirements.txt
+pip install pytest
+```
 
-   - `context/brand-voice.md` - Define your brand voice and messaging *(see examples/castos/ for reference)*
-   - `context/writing-examples.md` - Add 3-5 exemplary blog posts from your site
-   - `context/features.md` - List your product/service features and benefits
-   - `context/internal-links-map.md` - Map your key pages for internal linking
-   - `context/style-guide.md` - Fill in your style preferences
-   - `context/target-keywords.md` - Add your keyword research and topic clusters
-   - `context/competitor-analysis.md` - Add competitor analysis and insights
-   - `context/seo-guidelines.md` - Review and adjust SEO requirements
-
-   **Quick Start**: Check out `examples/castos/` to see a complete real-world example of all context files filled out for a podcast hosting SaaS company.
-
-## Docker Setup
-
-Before running Docker, configure `data_sources/config/.env` with your credentials.
+macOS and Linux:
 
 ```bash
-docker-compose build
-docker-compose run seomachine bash
+source .venv/bin/activate
+pip install -r data_sources/requirements.txt
+pip install pytest
 ```
 
-Content directories are mounted as volumes, so files in `topics/`, `research/`, `drafts/`, `published/`, `output/`, `rewrites/`, `context/`, and `credentials/` persist on your host.
+Open the folder in Claude Code:
+
+```bash
+claude
+```
+
+Dependencies cover the Analytics and Search Console clients, DataForSEO calls, pandas, scikit-learn, NLTK, textstat, BeautifulSoup, and Markdown.
+
+### Brand context
+
+Output quality follows the files in `context/`. Fill these before the first article. A complete podcast-hosting example is in `examples/castos/`.
+
+| File | What to put in it |
+| --- | --- |
+| `context/brand-voice.md` | Voice pillars, tone, words to use and avoid |
+| `context/writing-examples.md` | 3–5 full posts that already sound like the brand |
+| `context/features.md` | Product facts the articles may mention |
+| `context/internal-links-map.md` | URLs, topics, and preferred anchor text |
+| `context/style-guide.md` | Grammar, capitalization, formatting |
+| `context/target-keywords.md` | Clusters, intent, and current rankings |
+| `context/competitor-analysis.md` | Competitors and the gaps you want to own |
+| `context/seo-guidelines.md` | Length, density, links, and meta rules |
+
+Copy `config/competitors.example.json` to `config/competitors.json` before running the SEO research scripts.
+
+## Deployment
+
+### Docker
+
+The image is Python 3.12 with build tools for the scientific and XML packages. Compose mounts the content directories so drafts survive the container.
+
+`docker-compose.yml` reads `data_sources/config/.env`. Create that file before the first build, even if the values are still placeholders.
+
+```bash
+cp .env.example data_sources/config/.env
+docker compose build
+docker compose run --rm seomachine python -m pytest tests -q
+docker compose run --rm seomachine bash
+```
+
+Mounted paths: `context/`, `topics/`, `research/`, `drafts/`, `rewrites/`, `published/`, `output/`, `credentials/`, `.claude/`.
+
+### Analytics credentials
+
+Copy `.env.example` to `data_sources/config/.env` and fill only the integrations you use. Never commit that file or the JSON keys.
+
+| Variable | Purpose |
+| --- | --- |
+| `GA4_PROPERTY_ID`, `GA4_CREDENTIALS_PATH` | GA4 Data API via a service account JSON in `credentials/` |
+| `GSC_SITE_URL`, `GSC_CREDENTIALS_PATH` | Search Console property (include `https://` and a trailing slash) |
+| `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD` | SERP, keyword, and competitor calls |
+| `BLOG_PATH` | Path filter such as `/blog/` |
+| `WP_URL`, `WP_USERNAME`, `WP_APP_PASSWORD` | WordPress application password |
+
+Setup detail is in `data-sources-setup.md` and `data_sources/README.md`.
+
+1. In Google Cloud, enable the Google Analytics Data API and the Search Console API.
+2. Create a service account and download the JSON key into `credentials/`.
+3. Grant that email Viewer on the GA4 property and user access in Search Console.
+4. Create DataForSEO API credentials in the DataForSEO dashboard.
+
+Research scripts, from the repository root:
+
+```bash
+python research_quick_wins.py
+python research_competitor_gaps.py
+python research_performance_matrix.py
+python research_priorities_comprehensive.py
+python research_serp_analysis.py
+python research_topic_clusters.py
+python research_trending.py
+python seo_baseline_analysis.py
+python seo_bofu_rankings.py
+python seo_competitor_analysis.py
+python test_dataforseo.py
+```
+
+On Windows, use `python`. On many Linux images the binary is `python3`.
+
+### WordPress
+
+Publishing uses the REST API plus a small MU-plugin that exposes Yoast fields.
+
+1. Copy `wordpress/seo-machine-yoast-rest.php` into `wp-content/mu-plugins/` on the site.
+2. Add the snippet in `wordpress/functions-snippet.php` to the theme `functions.php`, or load it from the MU-plugin.
+3. Create an application password for the editor user and set `WP_URL`, `WP_USERNAME`, and `WP_APP_PASSWORD`.
+4. In Claude Code, run `/publish-draft drafts/your-article.md`.
+
+Full steps are in `wordpress/README.md`. Articles are stored as Markdown with WordPress block comments.
 
 ## Workflows
 
-### Creating New Content
+### New article
 
-#### 1. Start with Research
-```
-/research [topic]
-```
-
-**What it does**:
-- Performs keyword research
-- Analyzes top 10 competitors
-- Identifies content gaps
-- Creates comprehensive research brief
-- Saves to `/research/` directory
-
-**Example**:
-```
+```text
 /research content marketing strategies for B2B SaaS
-```
-
-#### 2. Write the Article
-```
-/write [topic or research brief]
-```
-
-**What it does**:
-- Creates 2000-3000+ word SEO-optimized article
-- Maintains your brand voice from `context/brand-voice.md`
-- Integrates keywords naturally
-- Includes internal and external links
-- Provides meta elements (title, description, keywords)
-- Automatically triggers optimization agents
-- Saves to `/drafts/` directory
-
-**Example**:
-```
 /write content marketing strategies for B2B SaaS
+/auto-fill drafts/content-marketing-strategies-YYYY-MM-DD.md content marketing
+/optimize drafts/content-marketing-strategies-YYYY-MM-DD.md
+/publish-draft drafts/content-marketing-strategies-YYYY-MM-DD.md
 ```
 
-**Agent Auto-Execution**:
-After writing, these agents automatically analyze the content:
-- **SEO Optimizer**: On-page SEO recommendations
-- **Meta Creator**: Multiple meta title/description options
-- **Internal Linker**: Specific internal linking suggestions
-- **Keyword Mapper**: Keyword placement and density analysis
+`/research` writes `research/brief-[topic]-[date].md` with keywords, the top competitors, gaps, an outline, internal links, and draft meta tags.
 
-#### 3. Final Optimization
-```
-/optimize [article file]
-```
+`/write` writes `drafts/[topic]-[date].md` at 2,000–3,000+ words and triggers the SEO, meta, linking, and keyword agents.
 
-**What it does**:
-- Comprehensive SEO audit
-- Validates all elements meet requirements
-- Provides final polish recommendations
-- Generates publishing readiness score
-- Creates optimization report
+### Update an existing URL
 
-**Example**:
-```
-/optimize drafts/content-marketing-strategies-2025-10-29.md
-```
-
-### Updating Existing Content
-
-#### 1. Analyze Existing Post
-```
-/analyze-existing [URL or file path]
-```
-
-**What it does**:
-- Fetches and analyzes current content
-- Evaluates SEO performance
-- Identifies outdated information
-- Assesses competitive positioning
-- Provides content health score (0-100)
-- Recommends update priority and scope
-- Saves analysis to `/research/` directory
-
-**Examples**:
-```
+```text
 /analyze-existing https://yoursite.com/blog/marketing-guide
-/analyze-existing published/marketing-guide-2024-01-15.md
-```
-
-#### 2. Rewrite/Update Content
-```
-/rewrite [topic or analysis file]
-```
-
-**What it does**:
-- Updates content based on analysis findings
-- Refreshes statistics and examples
-- Improves SEO optimization
-- Adds new sections to fill gaps
-- Maintains what works from original
-- Tracks changes made
-- Saves to `/rewrites/` directory
-
-**Example**:
-```
 /rewrite marketing guide
+/optimize rewrites/marketing-guide-rewrite-YYYY-MM-DD.md
 ```
 
-## Commands Reference
-
-### `/research [topic]`
-Comprehensive keyword and competitive research for new content.
-
-**Output**: Research brief in `/research/brief-[topic]-[date].md`
-
-**Includes**:
-- Primary and secondary keywords
-- Competitor analysis (top 10)
-- Content gaps and opportunities
-- Recommended outline
-- Internal linking strategy
-- Meta elements preview
-
----
-
-### `/write [topic]`
-Create long-form SEO-optimized article (2000-3000+ words).
-
-**Output**: Article in `/drafts/[topic]-[date].md`
-
-**Includes**:
-- Complete article with H1/H2/H3 structure
-- SEO-optimized content
-- Internal and external links
-- Meta elements (title, description, keywords)
-- SEO checklist
-
-**Auto-Triggers**:
-- SEO Optimizer agent
-- Meta Creator agent
-- Internal Linker agent
-- Keyword Mapper agent
-
----
-
-### `/rewrite [topic]`
-Update and improve existing content.
-
-**Output**: Updated article in `/rewrites/[topic]-rewrite-[date].md`
-
-**Includes**:
-- Rewritten/updated content
-- Change summary
-- Before/after comparison
-- Updated SEO elements
-
----
-
-### `/analyze-existing [URL or file]`
-Analyze existing blog posts for improvement opportunities.
-
-**Output**: Analysis report in `/research/analysis-[topic]-[date].md`
-
-**Includes**:
-- Content health score (0-100)
-- Quick wins (immediate improvements)
-- Strategic improvements
-- Rewrite priority and scope
-- Research brief for rewrite
-
----
-
-### `/optimize [file]`
-Final SEO optimization pass before publishing.
-
-**Output**: Optimization report in `/drafts/optimization-report-[topic]-[date].md`
-
-**Includes**:
-- SEO score (0-100)
-- Priority fixes
-- Quick wins
-- Meta element options
-- Link enhancement suggestions
-- Publishing readiness assessment
-
----
-
-### `/publish-draft [file]`
-Publish article to WordPress via REST API with Yoast SEO metadata.
-
----
-
-### `/article [topic]`
-Simplified article creation workflow.
-
----
-
-### `/priorities`
-Content prioritization matrix using analytics data to identify highest-impact content tasks.
-
----
-
-### `/scrub [file]`
-Remove AI watermarks and patterns from content (em-dashes, filler phrases, robotic patterns).
-
----
-
-### Research Commands
-
-| Command | Description |
-|---------|-------------|
-| `/research-serp [keyword]` | SERP analysis for a target keyword |
-| `/research-gaps` | Competitor content gap analysis |
-| `/research-trending` | Trending topic opportunities |
-| `/research-performance` | Performance-based content priorities |
-| `/research-topics` | Topic cluster research |
-
----
-
-### Landing Page Commands
-
-| Command | Description |
-|---------|-------------|
-| `/landing-write [topic]` | Create conversion-optimized landing page |
-| `/landing-audit [file]` | Audit landing page for CRO issues |
-| `/landing-research [topic]` | Research competitors and positioning |
-| `/landing-competitor [URL]` | Deep competitor landing page analysis |
-| `/landing-publish [file]` | Publish landing page to WordPress |
-
-## Agents
-
-Specialized agents that automatically analyze content and provide expert recommendations.
-
-### Content Analyzer (NEW!)
-**Purpose**: Comprehensive, data-driven content analysis using 5 specialized modules
-
-**Analyzes**:
-- Search intent classification (informational/navigational/transactional/commercial)
-- Keyword density and clustering with topic detection
-- Content length comparison vs top SERP competitors
-- Readability scoring (Flesch Reading Ease, Flesch-Kincaid Grade Level)
-- SEO quality rating (0-100 score with category breakdowns)
-- Keyword stuffing risk detection
-- Passive voice ratio and sentence complexity
-- Distribution heatmap showing keyword placement by section
-
-**Output**:
-- Executive summary with publishing readiness assessment
-- Priority action plan (critical/high priority/optimization)
-- Competitive positioning analysis
-- Detailed recommendations for each analysis area
-- Exact metrics and benchmarks for improvements
-
-**Powered by**:
-- `search_intent_analyzer.py` - Search intent detection
-- `keyword_analyzer.py` - Keyword density, clustering, LSI keywords
-- `content_length_comparator.py` - SERP competitor analysis
-- `readability_scorer.py` - Multiple readability metrics
-- `seo_quality_rater.py` - Comprehensive SEO scoring
-
----
-
-### SEO Optimizer
-**Purpose**: On-page SEO analysis and optimization recommendations
-
-**Analyzes**:
-- Keyword optimization and density
-- Content structure and headings
-- Internal and external links
-- Meta elements
-- Readability and user experience
-- Featured snippet opportunities
-
-**Output**: SEO score (0-100) with specific improvement recommendations
-
----
-
-### Meta Creator
-**Purpose**: Generate high-converting meta titles and descriptions
-
-**Creates**:
-- 5 meta title variations (50-60 chars)
-- 5 meta description variations (150-160 chars)
-- Testing recommendations
-- SERP preview
-- Conversion-optimized copy
-
-**Output**: Multiple options with recommendation and reasoning
-
----
-
-### Internal Linker
-**Purpose**: Strategic internal linking recommendations
-
-**Provides**:
-- 3-5 specific internal link suggestions
-- Exact placement locations
-- Anchor text recommendations
-- User journey mapping
-- SEO impact prediction
-
-**References**: `context/internal-links-map.md`
-
----
-
-### Keyword Mapper
-**Purpose**: Keyword placement and integration analysis
-
-**Analyzes**:
-- Keyword density and distribution
-- Critical placement checklist
-- Natural language integration quality
-- LSI keyword coverage
-- Cannibalization risk
-
-**Output**: Distribution map, gap analysis, specific revision suggestions
-
----
-
-### Editor
-**Purpose**: Transform technically accurate content into human-sounding, engaging articles
-
-**Analyzes**:
-- Voice and personality
-- Specificity of examples
-- Readability and flow
-- Robotic vs. human patterns
-- Engagement and storytelling
-
-**Provides**:
-- Humanity score (0-100)
-- Critical edits with before/after
-- Pattern analysis
-- Specific rewrites to inject personality
-- Readability improvements
-
-**Output**: Editorial report with specific improvements to make content sound human
-
----
-
-### Performance
-**Purpose**: Data-driven content prioritization using real analytics
-
-**Analyzes**:
-- Google Analytics traffic and trends
-- Google Search Console rankings and CTR
-- DataForSEO competitive data
-- Quick wins (position 11-20)
-- Declining content
-- Low CTR opportunities
-- Trending topics
-
-**Provides**:
-- Priority queue of content tasks
-- Opportunity scores (0-100)
-- Impact and effort estimates
-- Week-by-week roadmap
-- Success metrics
-
-**Output**: Comprehensive performance report with actionable priorities
-
----
-
-### Headline Generator
-**Purpose**: Generate high-converting headline variations and A/B testing recommendations
-
-**Provides**:
-- 10+ headline variations using proven formulas
-- Conversion potential scoring
-- A/B testing strategies
-- Audience-specific headline options
-
----
-
-### CRO Analyst
-**Purpose**: Conversion rate optimization analysis for landing pages
-
-**Analyzes**:
-- Above-the-fold effectiveness
-- CTA quality and distribution
-- Trust signal presence
-- Friction points
-- Page structure
-
----
-
-### Landing Page Optimizer
-**Purpose**: Comprehensive landing page optimization recommendations
-
-**Provides**:
-- CRO scoring (0-100) with category breakdowns
-- Above-fold, CTA, trust signal, structure, and SEO analysis
-- A/B testing recommendations
-- Priority action list
-
-## Marketing Skills
-
-SEO Machine includes 26 marketing skills accessible as slash commands:
-
-| Category | Skills |
-|----------|--------|
-| **Copywriting** | `/copywriting`, `/copy-editing` |
-| **CRO** | `/page-cro`, `/form-cro`, `/signup-flow-cro`, `/onboarding-cro`, `/popup-cro`, `/paywall-upgrade-cro` |
-| **Strategy** | `/content-strategy`, `/pricing-strategy`, `/launch-strategy`, `/marketing-ideas` |
-| **Channels** | `/email-sequence`, `/social-content`, `/paid-ads` |
-| **SEO** | `/seo-audit`, `/schema-markup`, `/programmatic-seo`, `/competitor-alternatives` |
-| **Analytics** | `/analytics-tracking`, `/ab-test-setup` |
-| **Other** | `/referral-program`, `/free-tool-strategy`, `/marketing-psychology` |
-
-## Data Sources
-
-### Integration with Analytics
-
-SEO Machine integrates with real-time data sources to inform content strategy:
-
-**Google Analytics 4**:
-- Traffic and engagement metrics
-- Conversion tracking
-- Trend analysis
-- Traffic sources
-
-**Google Search Console**:
-- Keyword rankings and positions
-- Impressions and clicks
-- CTR analysis
-- Query performance
-
-**DataForSEO**:
-- Competitive rankings
-- SERP features
-- Keyword metrics
-- Competitor gap analysis
-
-### Advanced SEO Analysis Modules (NEW!)
-
-SEO Machine includes 5 specialized Python modules for comprehensive content analysis:
-
-**Search Intent Analyzer** (`search_intent_analyzer.py`):
-- Classifies queries into informational, navigational, transactional, or commercial intent
-- Analyzes SERP features and content patterns
-- Provides confidence scores and content alignment recommendations
-
-**Keyword Analyzer** (`keyword_analyzer.py`):
-- Calculates exact keyword density and distribution
-- Detects keyword stuffing risk with warnings
-- Performs topic clustering using TF-IDF and K-means
-- Generates distribution heatmap by section
-- Identifies LSI (semantically related) keywords
-
-**SEO Quality Rater** (`seo_quality_rater.py`):
-- Rates content against SEO best practices (0-100 score)
-- Category breakdowns: content, keywords, meta, structure, links, readability
-- Identifies critical issues, warnings, and suggestions
-- Determines publishing readiness
-
-**Content Length Comparator** (`content_length_comparator.py`):
-- Fetches and analyzes top 10-20 SERP competitor word counts
-- Calculates median, 75th percentile, and optimal length
-- Shows competitive positioning and gap to target
-- Provides data-driven expansion recommendations
-
-**Readability Scorer** (`readability_scorer.py`):
-- Flesch Reading Ease and Flesch-Kincaid Grade Level
-- Sentence and paragraph structure analysis
-- Passive voice detection and ratio calculation
-- Complex word identification
-- Transition word usage analysis
-- Overall readability score (0-100)
-
-All modules can be used directly in Python or through the Content Analyzer agent.
-
-### CRO Analysis Modules
-
-Six Python modules for landing page conversion optimization:
-
-- `above_fold_analyzer.py` - Above-the-fold content analysis (headline, value prop, CTA, trust)
-- `cta_analyzer.py` - CTA effectiveness scoring (quality, distribution, goal alignment)
-- `trust_signal_analyzer.py` - Trust signal detection (testimonials, social proof, risk reversals)
-- `landing_page_scorer.py` - Overall landing page scoring (0-100 with category breakdowns)
-- `landing_performance.py` - Landing page performance tracking via GA4/GSC
-- `cro_checker.py` - CRO best practices checklist validation
-
-### Additional Analysis Modules
-
-- `opportunity_scorer.py` - 8-factor opportunity scoring for content prioritization
-- `content_scorer.py` - 5-dimension content quality scoring (humanity, specificity, structure, SEO, readability)
-- `engagement_analyzer.py` - Content engagement pattern analysis
-- `competitor_gap_analyzer.py` - Competitive content gap identification
-- `article_planner.py` - Data-driven article planning
-- `section_writer.py` - Section-level content guidance
-- `social_research_aggregator.py` - Social media research aggregation
-
-### Python Research Scripts
-
-Run from repo root:
+`/analyze-existing` saves a 0–100 health report under `research/`. `/rewrite` keeps the sections that already work and writes the update to `rewrites/`.
+
+### Commands
+
+| Command | Result |
+| --- | --- |
+| `/research [topic]` | Research brief |
+| `/write [topic]` | New article plus agent reports |
+| `/article [topic]` | Shorter article path |
+| `/rewrite [topic]` | Updated article |
+| `/analyze-existing [url or file]` | Health score and rewrite brief |
+| `/optimize [file]` | Publish-readiness report |
+| `/auto-fill [file] [keyword]` | Interactive gap fill |
+| `/scrub [file]` | Strip robotic phrasing and filler |
+| `/performance-review` | Analytics priority report |
+| `/priorities` | Opportunity matrix |
+| `/publish-draft [file]` | WordPress draft with Yoast fields |
+| `/cluster [topic]` | Pillar, supporting articles, and link map |
+| `/repurpose [file]` | LinkedIn, Medium, Reddit, and Quora versions |
+| `/content-calendar` | Editorial calendar |
+| `/research-serp [keyword]` | SERP layout for one keyword |
+| `/research-gaps` | Competitor content gaps |
+| `/research-trending` | Rising topics |
+| `/research-performance` | Pages that deserve an update |
+| `/research-topics` | Topic clusters |
+| `/research-ai-citations [topic]` | Where AI answers cite sources |
+| `/landing-write [topic]` | Landing page |
+| `/landing-audit [file]` | CRO audit |
+| `/landing-research [topic]` | Positioning research |
+| `/landing-competitor [url]` | One competitor page |
+| `/landing-publish [file]` | Publish the landing page |
+
+### Marketing skills
+
+| Area | Skills |
+| --- | --- |
+| Copy | `/copywriting`, `/copy-editing` |
+| CRO | `/page-cro`, `/form-cro`, `/signup-flow-cro`, `/onboarding-cro`, `/popup-cro`, `/paywall-upgrade-cro` |
+| Strategy | `/content-strategy`, `/pricing-strategy`, `/launch-strategy`, `/marketing-ideas` |
+| Channels | `/email-sequence`, `/social-content`, `/paid-ads` |
+| SEO | `/seo-audit`, `/schema-markup`, `/programmatic-seo`, `/competitor-alternatives` |
+| Measurement | `/analytics-tracking`, `/ab-test-setup` |
+| Other | `/referral-program`, `/free-tool-strategy`, `/marketing-psychology` |
+
+## Quality bar
+
+Content:
+
+- 2,000 words minimum, with 2,500–3,000 preferred for competitive topics
+- A specific claim, example, or number in each major section
+- Brand voice from `context/brand-voice.md`
+
+SEO:
+
+- Primary keyword density about 1–2%
+- Keyword in the H1, the first 100 words, and 2–3 H2s
+- 3–5 internal links and 2–3 external sources
+- Meta title 50–60 characters, meta description 150–160 characters
+- One H1, then H2s, then H3s
+
+Readability:
+
+- About an 8th–10th grade level
+- Sentences around 15–20 words, paragraphs of 2–4 sentences
+- A subheading every 300–400 words
+
+## Automated tests
+
+Tests live in `tests/` and do not call live APIs.
+
+| File | Covers |
+| --- | --- |
+| `tests/test_auto_rag.py` | URL scheme checks, HTML sanitizing, passage ranking, gap detection, backup and injection |
+| `tests/test_dataforseo_resilience.py` | DataForSEO client failure handling |
+| `tests/test_google_analytics_compat.py` | GA4 client compatibility helpers |
+| `tests/test_research_quick_wins_helpers.py` | Quick-win research helpers |
 
 ```bash
-# Content research
-python3 research_quick_wins.py
-python3 research_competitor_gaps.py
-python3 research_performance_matrix.py
-python3 research_priorities_comprehensive.py
-python3 research_serp_analysis.py
-python3 research_topic_clusters.py
-python3 research_trending.py
-
-# SEO analysis (config-driven - set up config/competitors.json first)
-python3 seo_baseline_analysis.py
-python3 seo_bofu_rankings.py
-python3 seo_competitor_analysis.py
-
-# Test API connectivity
-python3 test_dataforseo.py
+python -m pytest tests -v
 ```
 
-**Note**: SEO analysis scripts load competitor lists and keywords from `config/competitors.json`. Copy `config/competitors.example.json` and customize for your business.
+Latest local run: **29 passed** in 12.22s on Python 3.13.7. Add or extend a test when you change a module under `data_sources/modules/` or a research script.
 
-### WordPress Integration
+## Try it and report what breaks
 
-Publishing uses the WordPress REST API with a custom MU-plugin that exposes Yoast SEO fields.
+Clone the repo, run the demo in [Working demo](#working-demo), then try one real topic with `/research` and `/write`.
 
-**Setup**:
-1. Install `wordpress/seo-machine-yoast-rest.php` as an MU-plugin on your WordPress site
-2. Add `wordpress/functions-snippet.php` to your theme's functions.php
-3. Configure WordPress credentials in `.env`:
-   ```
-   WP_URL=https://yoursite.com
-   WP_USERNAME=your_username
-   WP_APP_PASSWORD=your_application_password
-   ```
+If something fails, open an issue:
 
-See `wordpress/README.md` for detailed setup instructions.
+[https://github.com/anjaneyulukampalla04-pixel/Autonomous-SEO-Optimizer/issues](https://github.com/anjaneyulukampalla04-pixel/Autonomous-SEO-Optimizer/issues)
 
-See `data_sources/README.md` for analytics setup instructions.
+Useful reports include:
 
-## Directory Structure
+- The command or script you ran
+- The file you passed in, with secrets removed
+- What you expected and what happened
+- OS, Python version, and Claude Code version
+- Whether GA4, Search Console, DataForSEO, or WordPress was configured
 
+Questions are welcome. Prefix the title with `Question:`. Feature ideas are welcome too, especially new commands, agents, context templates, and fixtures that cover a real failure.
+
+## Contributing
+
+Outside contributions are welcome. Fork the repository, branch, and open a pull request. The review checklist is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+```bash
+git clone https://github.com/<your-username>/Autonomous-SEO-Optimizer.git
+cd Autonomous-SEO-Optimizer
+git checkout -b fix/short-description
+python -m pytest tests -q
+git push -u origin fix/short-description
 ```
-seomachine/
+
+Please open an issue before large architecture changes, new required services, or workflow changes that break existing commands.
+
+Good first contributions:
+
+- Align the meta-description length check between `seo_quality_rater.py` and `seo_gap_detector.py`
+- Add tests around a module that currently has none
+- Improve a command file in `.claude/commands/` with a clearer output example
+- Share a redacted `context/` example for an industry other than podcast hosting
+
+By contributing, you agree that your work is licensed under the MIT License.
+
+## Project layout
+
+```text
+.
 ├── .claude/
-│   ├── commands/          # Custom workflow commands
-│   │   ├── analyze-existing.md
-│   │   ├── research.md
-│   │   ├── write.md
-│   │   ├── rewrite.md
-│   │   ├── optimize.md
-│   │   ├── scrub.md
-│   │   ├── performance-review.md
-│   │   ├── publish-draft.md
-│   │   ├── article.md
-│   │   ├── priorities.md
-│   │   ├── research-serp.md
-│   │   ├── research-gaps.md
-│   │   ├── research-trending.md
-│   │   ├── research-performance.md
-│   │   ├── research-topics.md
-│   │   ├── landing-write.md
-│   │   ├── landing-audit.md
-│   │   ├── landing-research.md
-│   │   ├── landing-competitor.md
-│   │   └── landing-publish.md
-│   ├── agents/            # Specialized analysis agents
-│   │   ├── content-analyzer.md
-│   │   ├── seo-optimizer.md
-│   │   ├── meta-creator.md
-│   │   ├── internal-linker.md
-│   │   ├── keyword-mapper.md
-│   │   ├── editor.md
-│   │   ├── performance.md
-│   │   ├── headline-generator.md
-│   │   ├── cro-analyst.md
-│   │   └── landing-page-optimizer.md
-│   └── skills/            # 26 marketing skills
-├── data_sources/          # Analytics integrations
-│   ├── modules/          # Python analysis modules
-│   │   ├── google_analytics.py
-│   │   ├── google_search_console.py
-│   │   ├── dataforseo.py
-│   │   ├── data_aggregator.py
-│   │   ├── search_intent_analyzer.py
-│   │   ├── keyword_analyzer.py
-│   │   ├── seo_quality_rater.py
-│   │   ├── content_length_comparator.py
-│   │   ├── readability_scorer.py
-│   │   ├── opportunity_scorer.py
-│   │   ├── content_scorer.py
-│   │   ├── engagement_analyzer.py
-│   │   ├── social_research_aggregator.py
-│   │   ├── competitor_gap_analyzer.py
-│   │   ├── article_planner.py
-│   │   ├── section_writer.py
-│   │   ├── wordpress_publisher.py
-│   │   ├── above_fold_analyzer.py
-│   │   ├── cro_checker.py
-│   │   ├── cta_analyzer.py
-│   │   ├── landing_page_scorer.py
-│   │   ├── landing_performance.py
-│   │   └── trust_signal_analyzer.py
-│   ├── config/           # API credentials (not in git)
-│   ├── utils/            # Helper functions
-│   ├── cache/            # Cached API responses
-│   └── README.md         # Setup instructions
-├── config/                # Configuration files
-│   └── competitors.example.json  # Competitor config template
-├── context/               # Configuration and guidelines
-│   ├── brand-voice.md
-│   ├── writing-examples.md
-│   ├── style-guide.md
-│   ├── seo-guidelines.md
-│   ├── target-keywords.md
-│   ├── internal-links-map.md
-│   ├── competitor-analysis.md
-│   └── cro-best-practices.md
-├── wordpress/             # WordPress integration
-│   ├── seo-machine-yoast-rest.php
-│   ├── functions-snippet.php
-│   └── README.md
-├── topics/                # Raw topic ideas
-├── research/              # Research briefs and analysis reports
-├── drafts/                # Work in progress articles
-├── review-required/       # Articles pending review
-├── published/             # Final versions ready to publish
-├── rewrites/              # Updated existing content
-├── landing-pages/         # Landing page content
-├── audits/                # Audit reports
-└── README.md              # This file
+│   ├── commands/          # Slash-command workflows
+│   ├── agents/            # Specialist reviewers
+│   └── skills/            # Marketing skills
+├── data_sources/
+│   ├── modules/           # Scorers, APIs, Auto-RAG, WordPress publisher
+│   ├── config/.env        # Local secrets (not committed)
+│   └── requirements.txt
+├── config/competitors.example.json
+├── context/               # Brand, SEO, and linking guidance
+├── examples/castos/       # Filled-in context example
+├── wordpress/             # Yoast REST MU-plugin
+├── tests/
+├── topics/ research/ drafts/ rewrites/ published/ output/
+├── Dockerfile
+├── docker-compose.yml
+├── CONTRIBUTING.md
+└── LICENSE
 ```
-
-## Context Files (Important!)
-
-The quality of your content depends on well-configured context files:
-
-### `context/brand-voice.md`
-Defines your brand voice, tone, and messaging framework.
-
-**Must include**:
-- Voice pillars
-- Tone guidelines by content type
-- Core brand messages
-- Writing style guidelines
-- Terminology preferences
-
-**Purpose**: Ensures all content sounds like your brand
-
----
-
-### `context/writing-examples.md`
-Contains 3-5 exemplary blog posts from your site.
-
-**Must include**:
-- Full article content
-- What makes each example great
-- Key takeaways for voice and structure
-
-**Purpose**: Teaches AI your specific writing style through examples
-
----
-
-### `context/style-guide.md`
-Editorial and formatting standards.
-
-**Must include**:
-- Grammar and mechanics rules
-- Capitalization conventions
-- Formatting standards
-- Preferred terminology
-
-**Purpose**: Maintains consistency across all content
-
----
-
-### `context/seo-guidelines.md`
-SEO best practices and requirements.
-
-**Includes**:
-- Content length requirements
-- Keyword optimization rules
-- Meta element standards
-- Link strategy guidelines
-- Readability requirements
-
-**Purpose**: Ensures all content meets SEO standards
-
----
-
-### `context/target-keywords.md`
-Keyword research organized by topic cluster.
-
-**Must include**:
-- Pillar keywords by cluster
-- Cluster keywords (subtopics)
-- Long-tail variations
-- Search intent classification
-- Current rankings
-
-**Purpose**: Guides keyword targeting for new content
-
----
-
-### `context/internal-links-map.md`
-Catalog of key pages from your site for internal linking.
-
-**Must include**:
-- Product pages and features
-- Pillar content URLs
-- Top performing blog articles
-- Topic cluster mapping
-- Recommended anchor text
-
-**Purpose**: Enables strategic internal linking in every article
-
----
-
-### `context/competitor-analysis.md`
-Competitive intelligence and content gaps.
-
-**Must include**:
-- Primary competitors
-- Their content strategies
-- Keyword gaps
-- Differentiation opportunities
-
-**Purpose**: Informs content strategy and competitive positioning
-
-## Content Quality Standards
-
-Every article must meet these requirements:
-
-### Content
-- [ ] Minimum 2,000 words (2,500-3,000+ preferred)
-- [ ] Provides unique value vs. competitors
-- [ ] Factually accurate and current
-- [ ] Actionable advice for your target audience
-- [ ] Brand voice maintained
-
-### SEO
-- [ ] Primary keyword density 1-2%
-- [ ] Keyword in H1, first 100 words, 2-3 H2s
-- [ ] 3-5 internal links with descriptive anchor text
-- [ ] 2-3 external authority links
-- [ ] Meta title 50-60 characters
-- [ ] Meta description 150-160 characters
-- [ ] Proper H1>H2>H3 hierarchy
-
-### Readability
-- [ ] 8th-10th grade reading level
-- [ ] Average sentence length 15-20 words
-- [ ] Paragraphs 2-4 sentences
-- [ ] Subheadings every 300-400 words
-- [ ] Lists and formatting for scannability
-
-### Structure
-- [ ] Compelling introduction (hook, problem, promise)
-- [ ] Logical section flow
-- [ ] Clear conclusion with CTA
-- [ ] Examples and data included
-
-## Best Practices
-
-### Before Writing
-1. **Research first**: Always run `/research` before `/write`
-2. **Review context**: Read `brand-voice.md` and relevant `writing-examples.md`
-3. **Check keywords**: Verify target keyword in `target-keywords.md`
-4. **Plan internal links**: Review `internal-links-map.md` for linking opportunities
-
-### During Writing
-1. **Follow the brief**: Use research brief as your outline
-2. **Natural keywords**: Integrate keywords naturally, never force them
-3. **Add value**: Every section should provide actionable insights
-4. **Use examples**: Include real scenarios and use cases from your industry
-5. **Cite sources**: Link to statistics and data sources
-
-### After Writing
-1. **Review agent output**: Read all agent recommendations carefully
-2. **Make improvements**: Address high-priority issues before optimizing
-3. **Run optimize**: Use `/optimize` for final polish
-4. **Self-edit**: Read article as if you're the target reader
-5. **Check quality**: Verify all checklist items met
-
-### For Rewrites
-1. **Analyze first**: Run `/analyze-existing` to understand scope
-2. **Determine strategy**: Light update vs. major rewrite?
-3. **Preserve what works**: Keep effective sections
-4. **Focus on gaps**: Add what's missing from competitive content
-5. **Update everything**: Stats, examples, screenshots, links
-
-## Workflow Examples
-
-### Example 1: Creating New Content from Scratch
-
-```
-# Step 1: Add topic idea
-# Create file in topics/ directory with initial thoughts
-
-# Step 2: Research the topic
-/research content marketing strategies
-
-# Step 3: Review research brief
-# Read research/brief-content-marketing-strategies-[date].md
-
-# Step 4: Write article
-/write content marketing strategies
-
-# Step 5: Review agent feedback
-# Read all agent reports in drafts/
-
-# Step 6: Make improvements
-# Edit article based on agent recommendations
-
-# Step 7: Final optimization
-/optimize drafts/content-marketing-strategies-[date].md
-
-# Step 8: Publish to WordPress (optional)
-/publish-draft drafts/content-marketing-strategies-[date].md
-```
-
-### Example 2: Updating Existing Content
-
-```
-# Step 1: Analyze existing post
-/analyze-existing https://yoursite.com/blog/product-comparison
-
-# Step 2: Review analysis
-# Read research/analysis-product-comparison-2025-10-29.md
-# Check content health score and priority level
-
-# Step 3: Rewrite content
-/rewrite product comparison
-
-# Step 4: Review changes
-# Read rewrites/product-comparison-rewrite-2025-10-29.md
-# Review change summary
-
-# Step 5: Optimize
-/optimize rewrites/product-comparison-rewrite-2025-10-29.md
-
-# Step 6: Publish
-# Move to published/ when ready
-```
-
-### Example 3: Quick Content Audit
-
-```
-# Analyze multiple existing posts to prioritize updates
-/analyze-existing https://yoursite.com/blog/post-1
-/analyze-existing https://yoursite.com/blog/post-2
-/analyze-existing https://yoursite.com/blog/post-3
-
-# Review content health scores
-# Prioritize rewrites based on:
-# - Lowest scores
-# - Highest traffic potential
-# - Strategic importance
-```
-
-## Tips & Tricks
-
-### Maximizing Content Quality
-- **Study examples**: Read your `writing-examples.md` before each writing session
-- **Use data**: Always include current statistics and cite sources
-- **Be specific**: "40% increase" beats "significant improvement"
-- **Show, don't tell**: Use real examples and scenarios from your industry
-- **Answer questions**: Address "People Also Ask" questions from research
-
-### SEO Optimization
-- **Keywords early**: Get primary keyword in first 100 words
-- **Natural integration**: Read content aloud - if keywords sound forced, rewrite
-- **Vary anchor text**: Don't use same anchor text for all internal links
-- **Link strategically**: Link to pillar content and related cluster articles
-- **Update regularly**: Refresh top-performing content every 6-12 months
-
-### Workflow Efficiency
-- **Batch research**: Research multiple topics in one session
-- **Follow structure**: Use consistent article structure from `/write` command
-- **Address high-priority first**: Fix critical issues before optimizing details
-- **Use agents wisely**: Let agents handle analysis, you focus on writing
-- **Build templates**: Save commonly used sections for reuse
-
-### Avoiding Common Mistakes
-- ❌ Skipping research phase
-- ❌ Ignoring brand voice guidelines
-- ❌ Forcing keywords unnaturally
-- ❌ Forgetting internal links
-- ❌ Not citing data sources
-- ❌ Publishing without optimization
-- ❌ Copying competitor content instead of differentiating
-
-## Maintenance
-
-### Weekly
-- Add new topic ideas to `/topics/`
-- Update `target-keywords.md` with new keyword opportunities
-- Check for broken links in `internal-links-map.md`
-
-### Monthly
-- Review published content performance
-- Update `writing-examples.md` if better examples emerge
-- Add newly published content to `internal-links-map.md`
-- Track competitor activity in `competitor-analysis.md`
-
-### Quarterly
-- Full audit of context files
-- Update SEO guidelines based on algorithm changes
-- Comprehensive competitor analysis refresh
-- Review and update topic clusters in `target-keywords.md`
 
 ## Troubleshooting
 
-### "Content doesn't sound like my brand"
-- **Solution**: Update `context/brand-voice.md` with more specific guidance
-- **Solution**: Add more diverse examples to `context/writing-examples.md`
-- **Solution**: Reference specific examples when using `/write` command
+**The article does not sound like the brand.** Add stricter rules to `context/brand-voice.md` and paste full posts into `context/writing-examples.md`. Point `/write` at those examples.
 
-### "Keyword density too high/low"
-- **Solution**: Review `seo-guidelines.md` target density (1-2%)
-- **Solution**: Use `/optimize` to get specific keyword placement suggestions
-- **Solution**: Use Keyword Mapper agent for distribution analysis
+**Density is far from 1–2%.** Run `/optimize` or `analyze_keywords()` and move the primary keyword into the conclusion if it is missing there.
 
-### "Internal links aren't relevant"
-- **Solution**: Update `context/internal-links-map.md` with current pages
-- **Solution**: Organize by topic cluster for easier agent matching
-- **Solution**: Provide more context about what each page covers
+**Internal links are generic.** Refresh `context/internal-links-map.md` with real URLs grouped by cluster.
 
-### "Articles too similar to competitors"
-- **Solution**: Update `competitor-analysis.md` with differentiation opportunities
-- **Solution**: Add your unique advantages to `brand-voice.md` and `features.md`
-- **Solution**: Reference specific differentiation angles in `/research` command
+**Docker exits immediately.** `data_sources/config/.env` must exist before `docker compose build`, because Compose loads it as `env_file`.
 
-## Support & Contributions
+**Analytics scripts fail.** Confirm the service-account email is on the GA4 property and the Search Console user list, and that `GSC_SITE_URL` matches the property string exactly.
 
-### Getting Help
-- Review this README thoroughly
-- Check context files are properly configured
-- Consult [Claude Code documentation](https://docs.claude.com/claude-code)
+**WordPress publish returns 401.** Use an application password, not the account password, and confirm the MU-plugin is in `wp-content/mu-plugins/`.
 
-### Contributing
-- Report issues via GitHub Issues
-- Suggest improvements to commands or agents
-- Share successful workflows or tips
+## Maintenance
+
+- Weekly: add topic notes under `topics/` and fix stale URLs in `context/internal-links-map.md`.
+- Monthly: add published URLs to the link map and note competitor moves in `context/competitor-analysis.md`.
+- Quarterly: reread `context/seo-guidelines.md` against current search guidance and rerun `/performance-review`.
 
 ## License
 
-[Add your license information]
+[MIT](LICENSE). Copyright 2025 Castos (original development) and SEO Machine contributors.
 
-## Credits
+Originally built for Castos with Claude Code, and maintained here as Autonomous SEO Optimizer so any team can research, draft, score, and publish long-form SEO content.
 
-Built with [Claude Code](https://claude.com/claude-code) by Anthropic.
+## Start here
 
-Originally developed for Castos, now available as an open-source tool for any business to streamline long-form SEO content creation.
-
-## Examples & Community
-
-**See It In Action**: Check out `examples/castos/` for a complete real-world example of how a podcast hosting SaaS company uses SEO Machine.
-
-**Contributions Welcome**: Found a bug? Have a feature request? Want to share your own industry example? Contributions and PRs are welcome!
-
----
-
-**Ready to start creating?**
-
-1. Configure your context files (use the templates as your guide)
-2. Run `/research [your topic]`
-3. Review the brief
-4. Run `/write [your topic]`
-5. Publish amazing content!
-
-Happy writing! 📝
+1. Install the Python dependencies and run `python -m pytest tests -q`.
+2. Fill in `context/brand-voice.md`, `context/features.md`, and `context/writing-examples.md`.
+3. Open the folder in Claude Code and run `/research [your topic]`, then `/write [your topic]`.
+4. If a step fails, [open an issue](https://github.com/anjaneyulukampalla04-pixel/Autonomous-SEO-Optimizer/issues) with the command and the error.
